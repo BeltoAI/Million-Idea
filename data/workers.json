@@ -1,0 +1,9 @@
+[
+  {
+    "id": "local-llamacpp",
+    "kind": "llama.cpp",
+    "base_url": "http://127.0.0.1:8081",
+    "status": "online",
+    "last_seen": 1759043989921
+  }
+]

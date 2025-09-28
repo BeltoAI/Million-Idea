@@ -1,19 +1,17 @@
-import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { NextRequest, NextResponse } from "next/server";
+import { promises as fs } from "fs";
+import path from "path";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  try {
-    const db = await getDb();
-    const [workers, models, deployments] = await Promise.all([
-      db.collection("workers").find({}).sort({ last_seen: -1 }).limit(100).toArray(),
-      db.collection("models").find({}).sort({ created_at: -1 }).limit(100).toArray(),
-      db.collection("deployments").find({}).sort({ created_at: -1 }).limit(100).toArray(),
-    ]);
-    const cast = (arr:any[]) => arr.map((o:any)=>({ ...o, _id: o._id?.toString?.() ?? o._id }));
-    return NextResponse.json({ workers: cast(workers), models: cast(models), deployments: cast(deployments) });
-  } catch (e:any) {
-    return NextResponse.json({ workers:[], models:[], deployments:[], error: String(e?.message||e) });
-  }
+// import the original status handler (must export GET)
+import * as orig from "./route.orig";
+
+export async function GET(req: NextRequest) {
+  const origRes = await (orig as any).GET(req);
+  const origJson = await origRes.json();
+
+  const file = path.join(process.cwd(), "data", "workers.json");
+  let workers:any[]=[]; try { workers = JSON.parse(await fs.readFile(file,"utf8")); } catch {}
+  return NextResponse.json({ ...origJson, workers });
 }
